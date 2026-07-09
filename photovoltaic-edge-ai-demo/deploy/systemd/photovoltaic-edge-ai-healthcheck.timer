@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodic healthcheck for Photovoltaic Edge AI
+
+[Timer]
+OnBootSec=45s
+OnUnitActiveSec=30s
+AccuracySec=5s
+Unit=photovoltaic-edge-ai-healthcheck.service
+
+[Install]
+WantedBy=timers.target

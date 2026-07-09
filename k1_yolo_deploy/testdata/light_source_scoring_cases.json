@@ -1,0 +1,230 @@
+{
+  "name": "light_source_scoring_cases",
+  "version": "2026-06-26",
+  "score_formula": "score = 0.35 * class_confidence + 0.25 * light_strength + 0.20 * temporal_stability + 0.10 * position_continuity + 0.10 * pv_output_gain",
+  "weights": {
+    "class_confidence": 0.35,
+    "light_strength": 0.25,
+    "temporal_stability": 0.20,
+    "position_continuity": 0.10,
+    "pv_output_gain": 0.10
+  },
+  "field_notes": {
+    "class_confidence": "类别可信度，sun 高，reflection 低；范围 0-1",
+    "light_strength": "光源强度，越亮越高；范围 0-1",
+    "temporal_stability": "时间稳定性，连续出现越久越高；范围 0-1",
+    "position_continuity": "位置连续性，位置变化越平滑越高；范围 0-1",
+    "pv_output_gain": "光伏输出增益，转过去后电压/功率提升越明显越高；范围 0-1"
+  },
+  "cases": [
+    {
+      "case_id": "case_001_single_strong_sun",
+      "description": "单个强太阳/强灯光，应该直接选择该目标",
+      "expected_target_id": "sun_main",
+      "candidates": [
+        {
+          "target_id": "sun_main",
+          "class_name": "sun",
+          "class_confidence": 0.86,
+          "light_strength": 0.95,
+          "temporal_stability": 0.90,
+          "position_continuity": 0.88,
+          "pv_output_gain": 0.82,
+          "expected_score": 0.8885
+        }
+      ]
+    },
+    {
+      "case_id": "case_002_display_vs_charging_led",
+      "description": "显示器光源和充电指示灯同时出现，显示器更强且更稳定，应选择显示器光源",
+      "expected_target_id": "display_light",
+      "candidates": [
+        {
+          "target_id": "display_light",
+          "class_name": "sun",
+          "class_confidence": 0.72,
+          "light_strength": 1.00,
+          "temporal_stability": 0.88,
+          "position_continuity": 0.82,
+          "pv_output_gain": 0.62,
+          "expected_score": 0.8220
+        },
+        {
+          "target_id": "charging_led",
+          "class_name": "sun",
+          "class_confidence": 0.68,
+          "light_strength": 0.72,
+          "temporal_stability": 0.92,
+          "position_continuity": 0.90,
+          "pv_output_gain": 0.30,
+          "expected_score": 0.7220
+        }
+      ]
+    },
+    {
+      "case_id": "case_003_strong_reflection_should_not_win",
+      "description": "强反光很亮但类别可信度和光伏增益低，不应压过真实太阳目标",
+      "expected_target_id": "real_sun",
+      "candidates": [
+        {
+          "target_id": "real_sun",
+          "class_name": "sun",
+          "class_confidence": 0.64,
+          "light_strength": 0.78,
+          "temporal_stability": 0.84,
+          "position_continuity": 0.80,
+          "pv_output_gain": 0.72,
+          "expected_score": 0.7390
+        },
+        {
+          "target_id": "screen_reflection",
+          "class_name": "reflection",
+          "class_confidence": 0.28,
+          "light_strength": 0.96,
+          "temporal_stability": 0.76,
+          "position_continuity": 0.68,
+          "pv_output_gain": 0.18,
+          "expected_score": 0.5760
+        }
+      ]
+    },
+    {
+      "case_id": "case_004_flickering_light_penalty",
+      "description": "一个目标更亮但闪烁严重，另一个稍弱但稳定，应选择稳定目标",
+      "expected_target_id": "stable_light",
+      "candidates": [
+        {
+          "target_id": "flickering_light",
+          "class_name": "sun",
+          "class_confidence": 0.70,
+          "light_strength": 0.94,
+          "temporal_stability": 0.30,
+          "position_continuity": 0.72,
+          "pv_output_gain": 0.50,
+          "expected_score": 0.6620
+        },
+        {
+          "target_id": "stable_light",
+          "class_name": "sun",
+          "class_confidence": 0.68,
+          "light_strength": 0.76,
+          "temporal_stability": 0.92,
+          "position_continuity": 0.88,
+          "pv_output_gain": 0.64,
+          "expected_score": 0.7640
+        }
+      ]
+    },
+    {
+      "case_id": "case_005_moving_reflection_penalty",
+      "description": "移动反光点亮度高，但位置连续性差，应选择真实稳定光源",
+      "expected_target_id": "stable_sun",
+      "candidates": [
+        {
+          "target_id": "moving_reflection",
+          "class_name": "reflection",
+          "class_confidence": 0.32,
+          "light_strength": 0.90,
+          "temporal_stability": 0.44,
+          "position_continuity": 0.18,
+          "pv_output_gain": 0.16,
+          "expected_score": 0.4590
+        },
+        {
+          "target_id": "stable_sun",
+          "class_name": "sun",
+          "class_confidence": 0.62,
+          "light_strength": 0.70,
+          "temporal_stability": 0.86,
+          "position_continuity": 0.90,
+          "pv_output_gain": 0.58,
+          "expected_score": 0.7120
+        }
+      ]
+    },
+    {
+      "case_id": "case_006_bright_fallback_when_yolo_weak",
+      "description": "YOLO 太阳置信度偏低，但高亮兜底稳定且更亮，应允许 bright_fallback 获胜",
+      "expected_target_id": "fallback_strong_light",
+      "candidates": [
+        {
+          "target_id": "weak_yolo_sun",
+          "class_name": "sun",
+          "source": "yolo",
+          "class_confidence": 0.23,
+          "light_strength": 0.62,
+          "temporal_stability": 0.70,
+          "position_continuity": 0.62,
+          "pv_output_gain": 0.42,
+          "expected_score": 0.4795
+        },
+        {
+          "target_id": "fallback_strong_light",
+          "class_name": "sun",
+          "source": "bright_fallback",
+          "class_confidence": 0.24,
+          "light_strength": 0.98,
+          "temporal_stability": 0.82,
+          "position_continuity": 0.84,
+          "pv_output_gain": 0.60,
+          "expected_score": 0.6370
+        }
+      ]
+    },
+    {
+      "case_id": "case_007_no_target_negative_sample",
+      "description": "无有效光源，所有候选都低于选择阈值，应输出无目标",
+      "expected_target_id": null,
+      "min_select_score": 0.55,
+      "candidates": [
+        {
+          "target_id": "keyboard_glare",
+          "class_name": "reflection",
+          "class_confidence": 0.18,
+          "light_strength": 0.42,
+          "temporal_stability": 0.36,
+          "position_continuity": 0.40,
+          "pv_output_gain": 0.05,
+          "expected_score": 0.2850
+        },
+        {
+          "target_id": "paper_highlight",
+          "class_name": "reflection",
+          "class_confidence": 0.20,
+          "light_strength": 0.38,
+          "temporal_stability": 0.50,
+          "position_continuity": 0.48,
+          "pv_output_gain": 0.08,
+          "expected_score": 0.3210
+        }
+      ]
+    },
+    {
+      "case_id": "case_008_pv_gain_breaks_tie",
+      "description": "两个光源视觉评分接近，优先选择能提高光伏输出的目标",
+      "expected_target_id": "pv_better_light",
+      "candidates": [
+        {
+          "target_id": "visually_bright_light",
+          "class_name": "sun",
+          "class_confidence": 0.70,
+          "light_strength": 0.88,
+          "temporal_stability": 0.80,
+          "position_continuity": 0.82,
+          "pv_output_gain": 0.28,
+          "expected_score": 0.7350
+        },
+        {
+          "target_id": "pv_better_light",
+          "class_name": "sun",
+          "class_confidence": 0.68,
+          "light_strength": 0.78,
+          "temporal_stability": 0.82,
+          "position_continuity": 0.84,
+          "pv_output_gain": 0.78,
+          "expected_score": 0.7590
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+
+# Runtime data
+runtime/
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# Model weights and captures
+weights/
+*.onnx
+*.pt
+*.engine
+*.jpg
+*.jpeg
+*.png
+*.mp4
+
+# STM32 / Keil generated output
+Objects/
+Listings/
+*.uvguix.*
+*.map
+*.htm
+*.lst
+*.axf
+*.hex
+*.bin
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

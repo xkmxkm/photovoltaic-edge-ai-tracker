@@ -1,0 +1,23 @@
+[Unit]
+Description=Photovoltaic Edge AI Demo Service
+After=network-online.target ollama.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=xkm
+Group=xkm
+WorkingDirectory=/home/xkm/photovoltaic-edge-ai-demo
+Environment=APP_ROOT=/home/xkm/photovoltaic-edge-ai-demo
+Environment=CONFIG_PATH=/home/xkm/photovoltaic-edge-ai-demo/config.k1.json
+Environment=VENV_PATH=/home/xkm/photovoltaic-edge-ai-demo/.venv
+ExecStart=/usr/bin/bash /home/xkm/photovoltaic-edge-ai-demo/scripts/k1-start-demo.sh
+Restart=always
+RestartSec=3
+TimeoutStartSec=30
+TimeoutStopSec=10
+StandardOutput=append:/home/xkm/photovoltaic-edge-ai-demo/runtime/logs/service.stdout.log
+StandardError=append:/home/xkm/photovoltaic-edge-ai-demo/runtime/logs/service.stderr.log
+
+[Install]
+WantedBy=multi-user.target

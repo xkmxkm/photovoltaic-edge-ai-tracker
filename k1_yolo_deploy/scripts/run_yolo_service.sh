@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+APP_DIR="/home/xkm/k1_yolo_deploy"
+LOG_DIR="$APP_DIR/logs"
+LOG_FILE="$LOG_DIR/yolo_service.log"
+STATUS_FILE="${YOLO_STATUS_FILE:-$APP_DIR/run/yolo_status.json}"
+SNAPSHOT_FILE="${YOLO_SNAPSHOT_FILE:-$APP_DIR/run/yolo_snapshot.jpg}"
+CONTROL_FILE="${YOLO_CONTROL_FILE:-$APP_DIR/run/dashboard_control.json}"
+
+MODEL="${YOLO_MODEL:-weights/best.onnx}"
+CAMERA_INDEX="${YOLO_CAMERA_INDEX:-20}"
+IMAGE_SIZE="${YOLO_IMAGE_SIZE:-320}"
+WIDTH="${YOLO_WIDTH:-320}"
+HEIGHT="${YOLO_HEIGHT:-240}"
+CAMERA_FPS="${YOLO_CAMERA_FPS:-0}"
+CAMERA_FOURCC="${YOLO_CAMERA_FOURCC:-MJPG}"
+CONFIDENCE="${YOLO_CONFIDENCE:-0.35}"
+SUN_CONFIDENCE="${YOLO_SUN_CONFIDENCE:-0.22}"
+PROVIDER="${YOLO_PROVIDER:-auto}"
+LOG_EVERY="${YOLO_LOG_EVERY:-5}"
+RECONNECT_DELAY="${YOLO_RECONNECT_DELAY:-2.0}"
+MAX_READ_FAILURES="${YOLO_MAX_READ_FAILURES:-10}"
+TARGET_CONFIRM_FRAMES="${YOLO_TARGET_CONFIRM_FRAMES:-1}"
+LOST_PROTECTION_FRAMES="${YOLO_LOST_PROTECTION_FRAMES:-5}"
+SMOOTH_ALPHA="${YOLO_SMOOTH_ALPHA:-0.75}"
+SNAPSHOT_EVERY="${YOLO_SNAPSHOT_EVERY:-5}"
+SNAPSHOT_QUALITY="${YOLO_SNAPSHOT_QUALITY:-82}"
+BRIGHT_FALLBACK_VALUE="${YOLO_BRIGHT_FALLBACK_VALUE:-235}"
+BRIGHT_FALLBACK_CONFIDENCE="${YOLO_BRIGHT_FALLBACK_CONFIDENCE:-0.24}"
+BRIGHT_FALLBACK_PREFER_BELOW="${YOLO_BRIGHT_FALLBACK_PREFER_BELOW:-0.30}"
+BRIGHT_FALLBACK_MIN_FILL_RATIO="${YOLO_BRIGHT_FALLBACK_MIN_FILL_RATIO:-0.25}"
+BRIGHT_FALLBACK_MAX_ASPECT_RATIO="${YOLO_BRIGHT_FALLBACK_MAX_ASPECT_RATIO:-2.2}"
+BRIGHT_FALLBACK_MIN_CIRCULARITY="${YOLO_BRIGHT_FALLBACK_MIN_CIRCULARITY:-0.12}"
+BRIGHT_FALLBACK_MAX_EDGE_TOUCH_RATIO="${YOLO_BRIGHT_FALLBACK_MAX_EDGE_TOUCH_RATIO:-0.0}"
+SUN_MAX_DETECTIONS="${YOLO_SUN_MAX_DETECTIONS:-2}"
+SUN_MERGE_DISTANCE_RATIO="${YOLO_SUN_MERGE_DISTANCE_RATIO:-0.32}"
+SUN_BRIGHTNESS_WEIGHT="${YOLO_SUN_BRIGHTNESS_WEIGHT:-2.2}"
+TARGET_LOCK_DISTANCE_RATIO="${YOLO_TARGET_LOCK_DISTANCE_RATIO:-0.30}"
+TARGET_SWITCH_MARGIN="${YOLO_TARGET_SWITCH_MARGIN:-0.22}"
+STM32_ENABLE="${YOLO_STM32_ENABLE:-0}"
+STM32_PORT="${YOLO_STM32_PORT:-}"
+STM32_BAUD="${YOLO_STM32_BAUD:-115200}"
+STM32_COMMAND_MIN_INTERVAL_SEC="${YOLO_STM32_COMMAND_MIN_INTERVAL_SEC:-0.10}"
+STM32_KEEPALIVE_INTERVAL_SEC="${YOLO_STM32_KEEPALIVE_INTERVAL_SEC:-1.0}"
+STM32_DEADBAND_PX="${YOLO_STM32_DEADBAND_PX:-12}"
+STM32_SCALE_X="${YOLO_STM32_SCALE_X:-1.0}"
+STM32_SCALE_Y="${YOLO_STM32_SCALE_Y:-1.0}"
+STM32_MAX_ABS_DX="${YOLO_STM32_MAX_ABS_DX:-320}"
+STM32_MAX_ABS_DY="${YOLO_STM32_MAX_ABS_DY:-240}"
+STM32_CENTER_DEADBAND_PX="${YOLO_STM32_CENTER_DEADBAND_PX:-4}"
+STM32_CENTER_WINDOW_PX="${YOLO_STM32_CENTER_WINDOW_PX:-56}"
+STM32_CENTER_SCALE="${YOLO_STM32_CENTER_SCALE:-1.85}"
+STM32_CENTER_MIN_COMMAND_PX="${YOLO_STM32_CENTER_MIN_COMMAND_PX:-24}"
+CONTROL_TTL_SEC="${YOLO_CONTROL_TTL_SEC:-0.45}"
+STM32_SEARCH_ENABLE="${YOLO_STM32_SEARCH_ENABLE:-0}"
+STM32_SEARCH_PAN_MIN="${YOLO_STM32_SEARCH_PAN_MIN:-45}"
+STM32_SEARCH_PAN_MAX="${YOLO_STM32_SEARCH_PAN_MAX:-135}"
+STM32_SEARCH_TILT="${YOLO_STM32_SEARCH_TILT:-95}"
+STM32_SEARCH_STEP_DEG="${YOLO_STM32_SEARCH_STEP_DEG:-8}"
+STM32_SEARCH_INTERVAL_SEC="${YOLO_STM32_SEARCH_INTERVAL_SEC:-0.35}"
+STM32_KEEPALIVE_COMMAND="${YOLO_STM32_KEEPALIVE_COMMAND:-GET}"
+STM32_PARK_ON_LOST="${YOLO_STM32_PARK_ON_LOST:-0}"
+STM32_FLIP_X="${YOLO_STM32_FLIP_X:-0}"
+STM32_FLIP_Y="${YOLO_STM32_FLIP_Y:-0}"
+
+mkdir -p "$LOG_DIR"
+cd "$APP_DIR"
+
+{
+  echo "==== $(date '+%Y-%m-%d %H:%M:%S') k1-yolo service starting ===="
+  echo "model=$MODEL camera_index=$CAMERA_INDEX width=$WIDTH height=$HEIGHT camera_fps=$CAMERA_FPS camera_fourcc=$CAMERA_FOURCC imgsz=$IMAGE_SIZE conf=$CONFIDENCE sun_conf=$SUN_CONFIDENCE provider=$PROVIDER log_every=$LOG_EVERY status_file=$STATUS_FILE snapshot_file=$SNAPSHOT_FILE control_file=$CONTROL_FILE target_confirm_frames=$TARGET_CONFIRM_FRAMES smooth_alpha=$SMOOTH_ALPHA bright_fallback_value=$BRIGHT_FALLBACK_VALUE target_lock_distance_ratio=$TARGET_LOCK_DISTANCE_RATIO target_switch_margin=$TARGET_SWITCH_MARGIN"
+  echo "stm32_enable=$STM32_ENABLE stm32_port=$STM32_PORT stm32_baud=$STM32_BAUD stm32_keepalive=$STM32_KEEPALIVE_COMMAND stm32_deadband_px=$STM32_DEADBAND_PX stm32_scale_x=$STM32_SCALE_X stm32_scale_y=$STM32_SCALE_Y stm32_center_deadband_px=$STM32_CENTER_DEADBAND_PX stm32_center_scale=$STM32_CENTER_SCALE stm32_search_enable=$STM32_SEARCH_ENABLE"
+} >> "$LOG_FILE"
+
+STM32_ARGS=()
+if [[ "$STM32_ENABLE" == "1" || "$STM32_ENABLE" == "true" || "$STM32_ENABLE" == "TRUE" ]]; then
+  STM32_ARGS+=(--stm32-enable)
+  if [[ -n "$STM32_PORT" ]]; then
+    STM32_ARGS+=(--stm32-port "$STM32_PORT")
+  fi
+  STM32_ARGS+=(--stm32-baud "$STM32_BAUD")
+  STM32_ARGS+=(--stm32-command-min-interval-sec "$STM32_COMMAND_MIN_INTERVAL_SEC")
+  STM32_ARGS+=(--stm32-keepalive-interval-sec "$STM32_KEEPALIVE_INTERVAL_SEC")
+  STM32_ARGS+=(--stm32-deadband-px "$STM32_DEADBAND_PX")
+  STM32_ARGS+=(--stm32-scale-x "$STM32_SCALE_X")
+  STM32_ARGS+=(--stm32-scale-y "$STM32_SCALE_Y")
+  STM32_ARGS+=(--stm32-max-abs-dx "$STM32_MAX_ABS_DX")
+  STM32_ARGS+=(--stm32-max-abs-dy "$STM32_MAX_ABS_DY")
+  STM32_ARGS+=(--stm32-center-deadband-px "$STM32_CENTER_DEADBAND_PX")
+  STM32_ARGS+=(--stm32-center-window-px "$STM32_CENTER_WINDOW_PX")
+  STM32_ARGS+=(--stm32-center-scale "$STM32_CENTER_SCALE")
+  STM32_ARGS+=(--stm32-center-min-command-px "$STM32_CENTER_MIN_COMMAND_PX")
+  if [[ "$STM32_SEARCH_ENABLE" == "1" || "$STM32_SEARCH_ENABLE" == "true" || "$STM32_SEARCH_ENABLE" == "TRUE" ]]; then
+    STM32_ARGS+=(--stm32-search-enable)
+  fi
+  STM32_ARGS+=(--stm32-search-pan-min "$STM32_SEARCH_PAN_MIN")
+  STM32_ARGS+=(--stm32-search-pan-max "$STM32_SEARCH_PAN_MAX")
+  STM32_ARGS+=(--stm32-search-tilt "$STM32_SEARCH_TILT")
+  STM32_ARGS+=(--stm32-search-step-deg "$STM32_SEARCH_STEP_DEG")
+  STM32_ARGS+=(--stm32-search-interval-sec "$STM32_SEARCH_INTERVAL_SEC")
+  STM32_ARGS+=(--stm32-keepalive-command "$STM32_KEEPALIVE_COMMAND")
+  if [[ "$STM32_PARK_ON_LOST" == "1" || "$STM32_PARK_ON_LOST" == "true" || "$STM32_PARK_ON_LOST" == "TRUE" ]]; then
+    STM32_ARGS+=(--stm32-park-on-lost)
+  fi
+  if [[ "$STM32_FLIP_X" == "1" || "$STM32_FLIP_X" == "true" || "$STM32_FLIP_X" == "TRUE" ]]; then
+    STM32_ARGS+=(--stm32-flip-x)
+  fi
+  if [[ "$STM32_FLIP_Y" == "1" || "$STM32_FLIP_Y" == "true" || "$STM32_FLIP_Y" == "TRUE" ]]; then
+    STM32_ARGS+=(--stm32-flip-y)
+  fi
+fi
+
+exec stdbuf -oL -eL python3 scripts/onnx_yolo_track.py \
+  --model "$MODEL" \
+  --camera-index "$CAMERA_INDEX" \
+  --width "$WIDTH" \
+  --height "$HEIGHT" \
+  --camera-fps "$CAMERA_FPS" \
+  --camera-backend v4l2 \
+  --camera-fourcc "$CAMERA_FOURCC" \
+  --imgsz "$IMAGE_SIZE" \
+  --conf "$CONFIDENCE" \
+  --sun-conf "$SUN_CONFIDENCE" \
+  --provider "$PROVIDER" \
+  --log-every "$LOG_EVERY" \
+  --status-file "$STATUS_FILE" \
+  --snapshot-file "$SNAPSHOT_FILE" \
+  --control-file "$CONTROL_FILE" \
+  --control-ttl-sec "$CONTROL_TTL_SEC" \
+  --snapshot-every "$SNAPSHOT_EVERY" \
+  --snapshot-quality "$SNAPSHOT_QUALITY" \
+  --reconnect-delay "$RECONNECT_DELAY" \
+  --max-read-failures "$MAX_READ_FAILURES" \
+  --target-confirm-frames "$TARGET_CONFIRM_FRAMES" \
+  --lost-protection-frames "$LOST_PROTECTION_FRAMES" \
+  --smooth-alpha "$SMOOTH_ALPHA" \
+  --bright-fallback \
+  --bright-fallback-value "$BRIGHT_FALLBACK_VALUE" \
+  --bright-fallback-confidence "$BRIGHT_FALLBACK_CONFIDENCE" \
+  --bright-fallback-prefer-below "$BRIGHT_FALLBACK_PREFER_BELOW" \
+  --bright-fallback-min-fill-ratio "$BRIGHT_FALLBACK_MIN_FILL_RATIO" \
+  --bright-fallback-max-aspect-ratio "$BRIGHT_FALLBACK_MAX_ASPECT_RATIO" \
+  --bright-fallback-min-circularity "$BRIGHT_FALLBACK_MIN_CIRCULARITY" \
+  --bright-fallback-max-edge-touch-ratio "$BRIGHT_FALLBACK_MAX_EDGE_TOUCH_RATIO" \
+  --sun-max-detections "$SUN_MAX_DETECTIONS" \
+  --sun-merge-distance-ratio "$SUN_MERGE_DISTANCE_RATIO" \
+  --sun-brightness-weight "$SUN_BRIGHTNESS_WEIGHT" \
+  --target-lock-distance-ratio "$TARGET_LOCK_DISTANCE_RATIO" \
+  --target-switch-margin "$TARGET_SWITCH_MARGIN" \
+  "${STM32_ARGS[@]}" \
+  --headless >> "$LOG_FILE" 2>&1

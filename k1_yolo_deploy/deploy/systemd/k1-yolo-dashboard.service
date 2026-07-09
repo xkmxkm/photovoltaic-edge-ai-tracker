@@ -1,0 +1,17 @@
+[Unit]
+Description=K1 YOLO dashboard
+After=network-online.target k1-yolo.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=xkm
+Group=xkm
+WorkingDirectory=/home/xkm/k1_yolo_deploy
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /home/xkm/k1_yolo_deploy/scripts/yolo_dashboard.py --host 0.0.0.0 --port 8090 --app-dir /home/xkm/k1_yolo_deploy
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

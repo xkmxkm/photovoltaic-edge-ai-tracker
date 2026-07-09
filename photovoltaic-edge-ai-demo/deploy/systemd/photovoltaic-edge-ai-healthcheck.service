@@ -1,0 +1,7 @@
+[Unit]
+Description=Photovoltaic Edge AI healthcheck
+After=photovoltaic-edge-ai.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash -lc '/home/xkm/photovoltaic-edge-ai-demo/scripts/k1-healthcheck.sh || { systemctl restart photovoltaic-edge-ai.service; exit 1; }'

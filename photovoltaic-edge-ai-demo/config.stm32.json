@@ -1,0 +1,40 @@
+{
+  "sample_interval_sec": 1.0,
+  "history_size": 300,
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8080
+  },
+  "sensor": {
+    "mode": "serial",
+    "serial_port": "",
+    "serial_baud": 115200,
+    "serial_timeout_sec": 0.4,
+    "serial_request": "GET",
+    "serial_battery_voltage_hint": 12.0,
+    "serial_temperature_hint": 30.0,
+    "i2c_bus": 4,
+    "i2c_address": "0x40"
+  },
+  "control": {
+    "mode": "mock",
+    "relay_pin": 70,
+    "fan_pin": 71,
+    "buzzer_pin": 72
+  },
+  "ai": {
+    "model": "qwen2.5:0.5b",
+    "provider": "ollama",
+    "ollama_base_url": "http://127.0.0.1:11434",
+    "llama_cpp_base_url": "http://127.0.0.1:18080",
+    "onnx_model_path": "",
+    "abnormal_threshold": 0.62,
+    "critical_threshold": 0.82,
+    "prompt_history_limit": 1,
+    "similar_qa_limit": 1,
+    "summary_history_limit": 4,
+    "max_output_tokens": 48,
+    "llm_timeout_sec": 12.0,
+    "enable_llm_cache": true
+  }
+}
